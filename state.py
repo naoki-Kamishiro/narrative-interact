@@ -7,13 +7,13 @@ import lang as _lang
 
 _state: dict = {}
 
-def init(genre: str, title: str, plot: dict, plot_mode: str = "off") -> None:
-    global _state
-    _state = {
-        "genre": genre,
-        "title": title,
-        "plot": plot,
-        "plot_mode": plot_mode,
+def _default_state() -> dict:
+    """state のデフォルト値一式。init と load_from（欠損キー補完）で共用する。"""
+    return {
+        "genre": "",
+        "title": "",
+        "plot": {},
+        "plot_mode": "off",
         "use_dice": True,
         "difficulty_preset": "normal",
         "summary": "",
@@ -35,6 +35,16 @@ def init(genre: str, title: str, plot: dict, plot_mode: str = "off") -> None:
         "dice_log": [],
     }
 
+def init(genre: str, title: str, plot: dict, plot_mode: str = "off") -> None:
+    global _state
+    _state = _default_state()
+    _state.update({
+        "genre": genre,
+        "title": title,
+        "plot": plot,
+        "plot_mode": plot_mode,
+    })
+
 def get() -> dict:
     return _state
 
@@ -52,4 +62,7 @@ def get_plot_mode() -> str:
 
 def load_from(data: dict) -> None:
     global _state
-    _state = data
+    # 古いセーブ等でキーが欠けていても参照がずれないよう、デフォルトで補完してから差し替える
+    merged = _default_state()
+    merged.update(data)
+    _state = merged

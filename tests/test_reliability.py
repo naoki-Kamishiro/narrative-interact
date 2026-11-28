@@ -137,5 +137,44 @@ class TestLoadedModelId(unittest.TestCase):
             self.assertIsNone(api.get_loaded_model_id())
 
 
+class TestLoadFromMerge(unittest.TestCase):
+    def test_missing_keys_filled_with_defaults(self):
+        state.load_from({"genre": "SF", "title": "星の塔"})
+        s = state.get()
+        self.assertEqual(s["genre"], "SF")
+        self.assertEqual(s["title"], "星の塔")
+        # 欠けていたキーは init と同じデフォルトで補完される
+        self.assertEqual(s["beat_queue"], [])
+        self.assertEqual(s["beat_ptr"], 0)
+        self.assertEqual(s["dice_log"], [])
+        self.assertEqual(s["plot"], {})
+        self.assertEqual(s["plot_mode"], "off")
+        self.assertFalse(s["ending_deferred"])
+
+    def test_existing_values_and_unknown_keys_preserved(self):
+        state.load_from({"genre": "ホラー", "beat_ptr": 3, "custom_key": 123})
+        s = state.get()
+        self.assertEqual(s["beat_ptr"], 3)
+        self.assertEqual(s["custom_key"], 123)
+
+    def test_roundtrip_is_identity(self):
+        state.init("ホラー", "塔", {"k": "v"}, "strong")
+        before = dict(state.get())
+        state.load_from(dict(before))
+        self.assertEqual(state.get(), before)
+
+    def test_init_produces_expected_keys(self):
+        state.init("ホラー", "塔", {}, "off")
+        s = state.get()
+        for key in ("genre", "title", "plot", "plot_mode", "use_dice",
+                    "difficulty_preset", "summary", "beat_queue", "beat_ptr",
+                    "ending_suppressed", "deviation_count", "deviation_turns",
+                    "warp_retries", "ending_deferred", "lang",
+                    "peak_deviation_count", "adaptive_replotted", "gm_character",
+                    "turning_point_triggered", "turning_point_injected",
+                    "beat_just_advanced", "gm_char_log", "dice_log"):
+            self.assertIn(key, s)
+
+
 if __name__ == "__main__":
     unittest.main()
