@@ -186,7 +186,7 @@ python tools/extract_log.py "*_exp-xxx.json" # 検証用の抜き出し（ログ
 
 ---
 
-## 実験ブランチ experiment/snapshot-tests（本流 main には未反映）
+## 実験ブランチ experiment/snapshot-tests（→ 11月28日に main へ取り込み・ユーザー承認済み）
 
 - **背景**：検証が「LM Studioでログを回して読む」方式のみで、出力が変わった時にコード変更の影響とモデルの揺らぎを切り分けられない。コード側の退行（リグレッション）を LLM を回さず数秒で検出する物差しを追加する実験。既存コード・プロンプト文字列は一切変更しない（tests/ の追加と本節・VERSION のみ）
 - **変更**：
@@ -196,6 +196,7 @@ python tools/extract_log.py "*_exp-xxx.json" # 検証用の抜き出し（ログ
   - 実行方法：リポジトリ直下で `python -m unittest discover -s tests`（標準ライブラリのみ。依存パッケージの追加なし）
   - 注意：golden（`tests/golden.json`）は `.gitignore` の `*.json` に引っかかるため、初回の追加だけ強制追加（`git add -f`）が必要。追跡が始まれば以降は通常通り更新できる
 - **確認点**：挙動を変える変更ではないため、通常の実験のようなログ検証は不要。テスト全件パス（38件）と、ZIP版が通常通り起動・プレイできることの確認のみ。取り込み後は、コード変更のたびにテストを回し、diff が出たら意図した変更か事故かを確認する運用になる
+- **結果**：本人の環境（Windows / Python 3.14）で38件全件 OK を確認。検証時に `tests/__init__.py` 欠落で Python 3.14 の unittest discover がエラーになる問題が見つかり、追加して修正（検証側の Python 3.12 では再現しなかった）。→ 11月28日に main へ取り込み・ユーザー承認済み
 
 ## main への主な変更（2026年11月〜）
 
