@@ -12,7 +12,7 @@ import state
 import history as hist
 import plot as plot_mod
 import save as save_mod
-from api import chat, chat_player, generate_genre_title, check_deviation, check_warp, regenerate_plot, extract_protagonist_name, check_turning_point, generate_gm_char_comment, GM_CHAR_LABELS
+from api import chat, chat_player, generate_genre_title, check_deviation, check_warp, regenerate_plot, extract_protagonist_name, check_turning_point, generate_gm_char_comment, GM_CHAR_LABELS, get_loaded_model_id
 import random
 from display import gm_print, gm_turning_point_print, system_print, error_print, hr, gm_char_print
 from prompt import build_start_message, build_adaptive_replot_system_prompt
@@ -1003,6 +1003,7 @@ def start_new_game() -> tuple[list, str, str, str]:
     state.update({"use_dice": use_dice, "difficulty_preset": difficulty_preset,
                   "auto_play_mode": AUTO_PLAY_MODE or "manual",
                   "gm_character": gm_character})
+    state.update({"model_id": get_loaded_model_id()})
 
     if plot_mode == "strong" and plot:
         queue = beat_mod.build_queue(plot)
@@ -1070,6 +1071,7 @@ def resume_game() -> tuple[list, str, str] | None:
         system_print(_lang.t("セーブデータが見つかりません。", "No save data found."))
         return None
     state.load_from(s)
+    state.update({"model_id": get_loaded_model_id()})
     if s.get("lang") in ("ja", "en"):
         _lang.LANG = s["lang"]  # セーブした時の言語で続ける
     plot = s.get("plot", {})
@@ -1291,6 +1293,7 @@ def run_single_session(plot_mode: str) -> None:
     state.update({"use_dice": BATCH_USE_DICE, "difficulty_preset": difficulty_preset,
                   "auto_play_mode": AUTO_PLAY_MODE or "manual",
                   "gm_character": BATCH_GM_CHARACTER})
+    state.update({"model_id": get_loaded_model_id()})
 
     if plot_mode == "strong" and plot:
         queue = beat_mod.build_queue(plot)

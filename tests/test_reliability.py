@@ -95,5 +95,47 @@ class TestSessionJsonAtomic(unittest.TestCase):
         self.assertEqual(tmps, [])
 
 
+class TestLoadedModelId(unittest.TestCase):
+    def setUp(self):
+        api._model_id_checked = False
+        api._loaded_model_id = None
+
+    def tearDown(self):
+        api._model_id_checked = False
+        api._loaded_model_id = None
+
+    def test_returns_first_model_id_and_caches(self):
+        from types import SimpleNamespace
+        calls = {"n": 0}
+
+        def list_models():
+            calls["n"] += 1
+            return SimpleNamespace(data=[SimpleNamespace(id="google/gemma-4-12b")])
+
+        stub_client = SimpleNamespace(models=SimpleNamespace(list=list_models))
+        with mock.patch.object(api, "get_client", return_value=stub_client):
+            self.assertEqual(api.get_loaded_model_id(), "google/gemma-4-12b")
+            self.assertEqual(api.get_loaded_model_id(), "google/gemma-4-12b")
+        self.assertEqual(calls["n"], 1)  # 2回目はキャッシュ
+
+    def test_failure_returns_none(self):
+        from types import SimpleNamespace
+
+        def list_models():
+            raise RuntimeError("LM Studio に接続できない")
+
+        stub_client = SimpleNamespace(models=SimpleNamespace(list=list_models))
+        with mock.patch.object(api, "get_client", return_value=stub_client):
+            self.assertIsNone(api.get_loaded_model_id())
+
+    def test_empty_model_list_returns_none(self):
+        from types import SimpleNamespace
+        stub_client = SimpleNamespace(
+            models=SimpleNamespace(list=lambda: SimpleNamespace(data=[]))
+        )
+        with mock.patch.object(api, "get_client", return_value=stub_client):
+            self.assertIsNone(api.get_loaded_model_id())
+
+
 if __name__ == "__main__":
     unittest.main()
