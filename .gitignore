@@ -9,6 +9,7 @@ build/
 .env
 saves/
 *.json
+!tests/golden.json
 log_extract.txt
 tools/plot_probe_summary.txt
 tools/check_warp_probe_result.txt
