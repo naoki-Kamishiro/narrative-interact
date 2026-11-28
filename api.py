@@ -24,6 +24,24 @@ def get_player_client() -> OpenAI:
         _player_client = OpenAI(base_url=PLAYER_URL, api_key=API_KEY)
     return _player_client
 
+_loaded_model_id: str | None = None
+_model_id_checked: bool = False
+
+def get_loaded_model_id() -> str | None:
+    """LM Studio にロードされているモデルの ID を返す（セッションログ・セーブへの記録用）。
+    取得に失敗しても処理は止めず None を返す。結果はプロセス内でキャッシュする。"""
+    global _loaded_model_id, _model_id_checked
+    if _model_id_checked:
+        return _loaded_model_id
+    _model_id_checked = True
+    try:
+        data = getattr(get_client().models.list(), "data", None) or []
+        if data:
+            _loaded_model_id = getattr(data[0], "id", None)
+    except Exception:
+        _loaded_model_id = None
+    return _loaded_model_id
+
 def _show_progress(stop_event: threading.Event) -> None:
     """生成中にドットを表示するスレッド関数。"""
     import sys
