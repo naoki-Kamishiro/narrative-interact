@@ -186,6 +186,17 @@ python tools/extract_log.py "*_exp-xxx.json" # 検証用の抜き出し（ログ
 
 ---
 
+## 実験ブランチ experiment/snapshot-tests（本流 main には未反映）
+
+- **背景**：検証が「LM Studioでログを回して読む」方式のみで、出力が変わった時にコード変更の影響とモデルの揺らぎを切り分けられない。コード側の退行（リグレッション）を LLM を回さず数秒で検出する物差しを追加する実験。既存コード・プロンプト文字列は一切変更しない（tests/ の追加と本節・VERSION のみ）
+- **変更**：
+  - `tests/test_pure_functions.py`（27件）：dice の難易度計算・強度境界、`plot._validate_and_repair` の修復ケース、`history.sanitize`、`beat._norm_timing` / `build_queue` / `detect_character`、`lang.localize_text`、`main._normalize_ending_marker`
+  - `tests/test_snapshot.py`（11件）＋ `tests/golden.json`（全スナップショットを1ファイルに集約）：`build_system_prompt` の4モード分（凍結プロンプトの番人。1文字の変更でも diff が出る）と、`_build_api_messages` の strong 6シナリオ（通常ビート／クライマックス／保留ターン／キュー枯渇の初回誘導／誘導2ターン目以降の【必須】版／判定失敗時の先送り）＋ off 通常ターン。返却メッセージ列に加え、呼び出しで変化する state（`ending_prompted`・`post_prompt_count`・`ending_deferred`・`choice_log`）と `_CLIMAX_TURN` も記録する
+  - golden の更新は `UPDATE_SNAPSHOTS=1` を付けた時だけ。通常実行で diff があればテスト失敗。golden の更新は「意図した変更」の承認とセットで行うこと（無条件の更新は番人を無効化する）
+  - 実行方法：リポジトリ直下で `python -m unittest discover -s tests`（標準ライブラリのみ。依存パッケージの追加なし）
+  - 注意：golden（`tests/golden.json`）は `.gitignore` の `*.json` に引っかかるため、初回の追加だけ強制追加（`git add -f`）が必要。追跡が始まれば以降は通常通り更新できる
+- **確認点**：挙動を変える変更ではないため、通常の実験のようなログ検証は不要。テスト全件パス（38件）と、ZIP版が通常通り起動・プレイできることの確認のみ。取り込み後は、コード変更のたびにテストを回し、diff が出たら意図した変更か事故かを確認する運用になる
+
 ## main への主な変更（2026年11月〜）
 
 各項目の詳細な経緯・段階ごとの数値は、整理前のこのファイル（commit 8a33a55 時点の CLAUDE.md）を参照。取り込み済みの実験ブランチは削除している（11/7 に整理）。
