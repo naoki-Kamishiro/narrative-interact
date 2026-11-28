@@ -192,7 +192,7 @@ python tools/extract_log.py "*_exp-xxx.json" # 検証用の抜き出し（ログ
 1. save.py に atomic_write_json を追加し、save と save_session_json の書き込みを原子的書き込みに置換。
 2. api.get_loaded_model_id でモデル名を取得し、state の model_id に記録（セッション開始時・ロード時）。セッションログのファイル名にもモデルIDを差し込み（タイトルの直後・サニタイズ済み、取得できない場合は従来形式）。
 3. state.load_from で欠損キーをデフォルト値で補完（_default_state に切り出し。SAVE_VERSION 厳密一致は不変）。
-結果： テスト54件全件パス（既存38件は無変更でパス＝プロンプト不変の証明）。本人の実機確認済み： テストOK、セーブ→ロード再開OK、ファイル名のモデル名がロード中モデル（google/gemma-4-12b）と一致。
+結果： テスト54件全件パス（既存38件は無変更でパス＝プロンプト不変の証明）。追加テストは tests/test_reliability.py（16件）。本人の実機確認済み： テストOK、セーブ→ロード再開OK、ファイル名のモデル名がロード中モデル（google/gemma-4-12b）と一致。
 
 ## 実験ブランチ experiment/snapshot-tests（→ 11月28日に main へ取り込み・ユーザー承認済み）
 
