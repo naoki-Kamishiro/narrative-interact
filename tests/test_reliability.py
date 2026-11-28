@@ -176,5 +176,27 @@ class TestLoadFromMerge(unittest.TestCase):
             self.assertIn(key, s)
 
 
+class TestSessionLogFilename(unittest.TestCase):
+    def test_with_model(self):
+        name = main._session_log_filename("象とパンダ", "manual", "20261129_081913", "746d788", "gemma-4-12b-it-qat")
+        self.assertEqual(name, "象とパンダ_gemma-4-12b-it-qat_manual_20261129_081913_746d788.json")
+
+    def test_without_model_keeps_old_format(self):
+        name = main._session_log_filename("象とパンダ", "manual", "20261129_081913", "746d788", None)
+        self.assertEqual(name, "象とパンダ_manual_20261129_081913_746d788.json")
+
+    def test_empty_model_keeps_old_format(self):
+        name = main._session_log_filename("象とパンダ", "manual", "20261129_081913", "746d788", "")
+        self.assertEqual(name, "象とパンダ_manual_20261129_081913_746d788.json")
+
+    def test_model_id_sanitized(self):
+        name = main._session_log_filename("塔", "manual", "20261129_081913", "abc1234", "google/gemma-4 12b")
+        self.assertEqual(name, "塔_google_gemma-4_12b_manual_20261129_081913_abc1234.json")
+
+    def test_title_sanitized(self):
+        name = main._session_log_filename("a/b:c", "manual", "20261129_081913", "abc1234", None)
+        self.assertEqual(name, "a_b_c_manual_20261129_081913_abc1234.json")
+
+
 if __name__ == "__main__":
     unittest.main()
