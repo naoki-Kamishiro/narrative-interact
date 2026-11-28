@@ -5,11 +5,29 @@ state + history を同期して保存する。
 """
 
 import json
+import os
+import tempfile
 from config import SAVE_FILE
 import lang as _lang
 from display import system_print, error_print
 
 SAVE_VERSION = 1
+
+def atomic_write_json(filepath: str, data) -> None:
+    """JSONを一時ファイルに書いてから os.replace で原子的に置き換える。
+    書き込み途中で落ちても既存ファイルは無傷で残る（検証用ログ・セーブの保全）。"""
+    dir_name = os.path.dirname(os.path.abspath(filepath))
+    fd, tmp_path = tempfile.mkstemp(dir=dir_name, suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        os.replace(tmp_path, filepath)
+    except BaseException:
+        try:
+            os.remove(tmp_path)
+        except OSError:
+            pass
+        raise
 
 def save(state: dict, history: list, filepath: str = SAVE_FILE) -> None:
     data = {
@@ -18,8 +36,7 @@ def save(state: dict, history: list, filepath: str = SAVE_FILE) -> None:
         "history": history,
     }
     try:
-        with open(filepath, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
+        atomic_write_json(filepath, data)
         system_print(_lang.t(f"セーブしました: {filepath}", f"Saved: {filepath}"))
     except Exception as e:
         error_print(_lang.t(f"セーブ失敗: {e}", f"Save failed: {e}"))
