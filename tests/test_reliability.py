@@ -198,5 +198,22 @@ class TestSessionLogFilename(unittest.TestCase):
         self.assertEqual(name, "a_b_c_manual_20261129_081913_abc1234.json")
 
 
+class TestModelMismatchMessage(unittest.TestCase):
+    def test_mismatch_warns_with_both_names(self):
+        msg = main._model_mismatch_message("google/gemma-4-12b", "other/model-7b")
+        self.assertIsNotNone(msg)
+        self.assertIn("google/gemma-4-12b", msg)
+        self.assertIn("other/model-7b", msg)
+
+    def test_same_model_no_warning(self):
+        self.assertIsNone(main._model_mismatch_message("google/gemma-4-12b", "google/gemma-4-12b"))
+
+    def test_unknown_saved_model_no_warning(self):
+        self.assertIsNone(main._model_mismatch_message(None, "other/model-7b"))
+
+    def test_unknown_current_model_no_warning(self):
+        self.assertIsNone(main._model_mismatch_message("google/gemma-4-12b", None))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1064,6 +1064,16 @@ def _print_history(h: list) -> None:
             if not action_line.startswith("（"):
                 print(_lang.t(f"\nあなたの行動: {action_line}", f"\nYour action: {action_line}"))
 
+def _model_mismatch_message(saved_model: str | None, current_model: str | None) -> str | None:
+    """セーブ作成時のモデルとロード中のモデルが違う場合の警告文。どちらか分からなければ警告しない。"""
+    if saved_model and current_model and saved_model != current_model:
+        return _lang.t(
+            f"このセーブは {saved_model} で作成されました。現在ロード中のモデルは {current_model} です。そのまま再開します。",
+            f"This save was created with {saved_model}. The currently loaded model is {current_model}. Resuming as-is.",
+        )
+    return None
+
+
 def resume_game() -> tuple[list, str, str] | None:
     _reset_session_log()
     s, h = save_mod.load()
@@ -1071,9 +1081,14 @@ def resume_game() -> tuple[list, str, str] | None:
         system_print(_lang.t("セーブデータが見つかりません。", "No save data found."))
         return None
     state.load_from(s)
-    state.update({"model_id": get_loaded_model_id()})
+    saved_model = s.get("model_id")
+    current_model = get_loaded_model_id()
+    state.update({"model_id": current_model})
     if s.get("lang") in ("ja", "en"):
         _lang.LANG = s["lang"]  # セーブした時の言語で続ける
+    mismatch = _model_mismatch_message(saved_model, current_model)
+    if mismatch:
+        system_print(mismatch)
     plot = s.get("plot", {})
     plot_mode = s.get("plot_mode", "off")
     dice_mod.set_difficulty_preset(s.get("difficulty_preset", "normal"))
