@@ -59,12 +59,19 @@ _TEMPLATES = {
     "climax_cont":   "クライマックスの場面が続いている。山場は「{peak}」。山場が主人公の行動を含む場合、GMが主人公の代わりにその行動を行ってはならない。プレイヤーの行動が山場に当たる場合はその結果を描写し、当たらない場合は対立を続けたまま、主人公が山場の行動を取れる状況を保つこと。このターンでは物語を完結させず、[Ending]は出力しないこと。",
 }
 
+def _is_blank(text) -> bool:
+    """ビート本文が空（未生成・空白のみ・文字列でない）かどうか。"""
+    return not isinstance(text, str) or not text.strip()
+
+
 def build_queue(plot: dict) -> list:
     """プロットからビート待ち行列を生成する。"""
     queue = []
 
     for i, item in enumerate(plot.get("misconceptions", [])):
         if not isinstance(item, dict):
+            continue
+        if _is_blank(item.get("content")):
             continue
         queue.append({
             "src": "misconceptions",
@@ -78,6 +85,8 @@ def build_queue(plot: dict) -> list:
     for i, item in enumerate(plot.get("failures", [])):
         if not isinstance(item, dict):
             continue
+        if _is_blank(item.get("content")):
+            continue
         queue.append({
             "src": "failures",
             "src_idx": i,
@@ -89,6 +98,8 @@ def build_queue(plot: dict) -> list:
 
     for i, item in enumerate(plot.get("choices", [])):
         if not isinstance(item, dict):
+            continue
+        if _is_blank(item.get("description")):
             continue
         queue.append({
             "src": "choices",
@@ -102,6 +113,8 @@ def build_queue(plot: dict) -> list:
 
     for i, item in enumerate(plot.get("twists", [])):
         if not isinstance(item, dict):
+            continue
+        if _is_blank(item.get("content")):
             continue
         queue.append({
             "src": "twists",
@@ -288,13 +301,16 @@ def advance(queue: list, ptr: int, response: str) -> tuple[list, int]:
 
 
 def filter_output(response: str) -> str:
-    """GM出力から全角括弧のみの段落（GMの判断理由漏れ）を除去する。"""
+    """GM出力から、全角括弧のみの段落（GMの判断理由漏れ）と空の台詞「」だけの行を除去する。"""
     lines = response.split("\n")
     filtered = []
     for line in lines:
         stripped = line.strip()
         # （...）だけの行を除去
         if re.fullmatch(r'（[^）]*）', stripped):
+            continue
+        # 「」だけの行（空の台詞）を除去
+        if stripped == "「」":
             continue
         filtered.append(line)
     return "\n".join(filtered).strip()

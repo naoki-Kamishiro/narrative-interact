@@ -187,6 +187,32 @@ class TestBeat(unittest.TestCase):
         self.assertEqual(climax["type"], "climax")
         self.assertEqual(climax["setting"], "物語の最深部")
 
+    def test_build_queue_skips_blank_content(self):
+        p = _base_plot()
+        p["misconceptions"] = [
+            {"timing": "序盤", "content": ""},
+            {"timing": "序盤", "content": "誤認がある"},
+        ]
+        p["failures"] = [
+            {"timing": "序盤", "content": "  "},
+            {"timing": "中盤", "content": None},
+        ]
+        p["choices"] = [{"timing": "中盤", "description": "", "cost": "代償"}]
+        p["twists"] = [{"timing": "中盤", "content": "転回がある"}]
+        queue = beat.build_queue(p)
+        types = [b["type"] for b in queue]
+        self.assertEqual(types.count("misconception"), 1)
+        self.assertNotIn("failure", types)
+        self.assertNotIn("choice", types)
+        self.assertEqual(types.count("twist"), 1)
+
+    def test_filter_output_removes_empty_quote_lines(self):
+        text = "地の文。\n「」\n「本当の台詞」\n\n「」\n続きの文。"
+        result = beat.filter_output(text)
+        self.assertNotIn("「」", result)
+        self.assertIn("「本当の台詞」", result)
+        self.assertIn("地の文。", result)
+
     def test_detect_character(self):
         self.assertTrue(beat.detect_character("みおが現れた", "ミオ"))       # カタカナ⇔ひらがな同一視
         self.assertTrue(beat.detect_character("ウサギが跳ねた", "うさぎ"))
